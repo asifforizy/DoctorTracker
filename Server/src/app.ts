@@ -5,18 +5,24 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import morgan from "morgan";
 import config from "./config/index.js";
+import authRoutes from "./module/auth/auth.route.js";
 import { notFound } from "./middleware/notFound.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
 
 
 const app: Application = express();
 
-const allowedOrigins =
-  config.node_env === "production"
-    ? config.clientUrl
-    : [
-        config.clientUrl
-      ];
+const allowedOrigins = config.is_production
+  ? config.client_urls
+  : Array.from(
+      new Set([
+        ...config.client_urls,
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
+      ]),
+    );
 
 app.use(helmet());
 app.use(
@@ -44,7 +50,7 @@ app.use(
 );
 
 // Routes
-app.use("/api/v1/auth", AuthRoutes);
+app.use("/api/v1/auth", authRoutes);
 
 
 app.get("/", (_req: Request, res: Response) => {
