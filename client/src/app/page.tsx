@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Logo } from "@/components/logo";
 import { Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
@@ -27,9 +28,7 @@ export default function HomePage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 via-white to-teal-50/60 px-4 py-16">
       <div className="w-full max-w-lg text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-lg font-bold text-white">
-          D
-        </span>
+        <Logo size={48} className="mx-auto block" />
         <h1 className="mt-6 text-3xl font-semibold tracking-tight text-slate-900">
           Doctor Tracker
         </h1>

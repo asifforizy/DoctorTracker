@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/logo";
 
 interface AuthShellProps {
   title: string;
@@ -20,9 +21,7 @@ export const AuthShell = ({
         href="/"
         className="mb-6 flex items-center justify-center gap-2 text-slate-900"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-base font-bold text-white">
-          D
-        </span>
+        <Logo size={36} />
         <span className="text-lg font-semibold tracking-tight">
           Doctor Tracker
         </span>

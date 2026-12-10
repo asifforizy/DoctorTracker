@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CloseIcon, LogoutIcon, MenuIcon } from "@/components/icons";
 import { Avatar } from "@/components/kit/avatar";
+import { Logo } from "@/components/logo";
 import { SidebarNav } from "@/components/kit/sidebar-nav";
 import { Spinner, cn } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
@@ -111,9 +112,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           expanded ? "px-5" : "justify-center px-2 lg:justify-start lg:px-5",
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-accent text-[13px] font-bold text-white">
-          D
-        </span>
+        <Logo size={32} className="shrink-0" />
         {expanded ? (
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-ink">
