@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth-shell";
+import { DemoCredentials } from "@/components/demo-credentials";
 import { GoogleSignInButton } from "@/components/google-sign-in";
 import { Alert, Button, Field, PasswordField, cn } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+
+/* Set NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false to hide the tester panel. */
+const SHOW_DEMO = process.env.NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS !== "false";
 
 export default function LoginPage() {
   const { login, loginWithGoogle, user, loading } = useAuth();
@@ -92,13 +96,25 @@ export default function LoginPage() {
       subtitle="Welcome back. Enter your email and password."
       footer={
         <>
-          New here?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-teal-700 hover:text-teal-800"
-          >
-            Create an account
-          </Link>
+          <p>
+            New here?{" "}
+            <Link
+              href="/register"
+              className="font-semibold text-teal-700 hover:text-teal-800"
+            >
+              Create an account
+            </Link>
+          </p>
+
+          {SHOW_DEMO ? (
+            <DemoCredentials
+              onUse={(demoEmail, demoPassword) => {
+                setEmail(demoEmail);
+                setPassword(demoPassword);
+                setError(null);
+              }}
+            />
+          ) : null}
         </>
       }
     >
