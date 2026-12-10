@@ -1,0 +1,59 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express, { type Application, type Request, type Response } from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
+import morgan from "morgan";
+import config from "./config/index.js";
+import { notFound } from "./middleware/notFound.js";
+import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
+
+
+const app: Application = express();
+
+const allowedOrigins =
+  config.node_env === "production"
+    ? config.clientUrl
+    : [
+        config.clientUrl
+      ];
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  }),
+);
+app.use(cookieParser());
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(morgan(config.node_env === "production" ? "combined" : "dev"));
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 500,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      success: false,
+      statusCode: 429,
+      message: "Too many requests, please try again later",
+    },
+  }),
+);
+
+// Routes
+app.use("/api/v1/auth", AuthRoutes);
+
+
+app.get("/", (_req: Request, res: Response) => {
+  res.send("Doctor Tracker server is running");
+});
+
+
+
+app.use(notFound);
+app.use(globalErrorHandler);
+
+export default app;
