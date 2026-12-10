@@ -64,37 +64,55 @@ cp .env.example .env
 ```dotenv
 NODE_ENV=development
 PORT=5001
+APP_NAME=Doctor Tracker
 
-# MongoDB connection (MONGODB_URI takes precedence; DATABASE_URL kept for compatibility)
+# MongoDB connection (MONGODB_URI wins; DATABASE_URL kept for compatibility)
 MONGODB_URI=
 DATABASE_URL=
 
 GOOGLE_CLIENT_ID=
-# Frontend origin (CLIENT_URL takes precedence; APP_URL kept for compatibility)
+
+# CLIENT_URL = the origin of the Next.js app (scheme + host, no trailing slash)
 CLIENT_URL=http://localhost:3000
 APP_URL=http://localhost:3000
+# Optional: comma-separated list, wins over CLIENT_URL (preview deployments)
+CLIENT_URLS=
 
-# JWT
 JWT_ACCESS_SECRET=
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_SECRET=
 JWT_REFRESH_EXPIRES_IN=30d
 
-# Password hashing
 BCRYPT_SALT_ROUNDS=10
 
-# SMTP (optional)
+# Leave EMPTY: resolves to "lax" in development and "none" in production.
+# Never force "none" locally — browsers reject SameSite=None without HTTPS.
+COOKIE_SAME_SITE=
+REFRESH_COOKIE_NAME=doctor_tracker_refresh
+
+# SMTP (optional). Without it, verification codes are written to the log.
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
 SMTP_USER=
 EMAIL_SENDER=
 SMTP_PASSWORD=
 
-# Redis (reserved for future rate limiting)
+# Email OTP tuning (optional; defaults shown)
+EMAIL_VERIFICATION_OTP_LENGTH=6
+EMAIL_VERIFICATION_EXPIRES_IN_MINUTES=10
+EMAIL_VERIFICATION_MAX_ATTEMPTS=5
+EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS=60
+PASSWORD_RESET_EXPIRES_IN_MINUTES=60
+
+# Redis (reserved for distributed rate limiting)
+REDIS_USER=
 REDIS_PASSWORD=
 REDIS_HOST=
 REDIS_PORT=
 
 # Admin created by `npm run seed`
-ADMIN_NAME=Practice Admin
+ADMIN_NAME=Admin
 ADMIN_EMAIL=admin@doctortracker.local
 ADMIN_PASSWORD=Admin@12345
 ```
@@ -162,6 +180,69 @@ npm run seed:demo -- --clean  # remove again
 ```
 
 Demo records all use an `@demo.local` email, so the script only ever creates and deletes its own rows.
+
+### Deploying to production
+
+The two env files are **mirrors of each other**: each one names the *other*
+side's origin. A mismatch here is the most common reason a working local app
+"breaks after deploy".
+
+| | Where | Must be |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | **client**, in the host's env settings | the **API** origin **+ `/api/v1`** |
+| `CLIENT_URL` | **server**, in the host's env settings | the **web app** origin, no trailing slash |
+
+Deployed example (two Vercel projects):
+
+```dotenv
+# Frontend project → Settings → Environment Variables
+NEXT_PUBLIC_API_URL=https://doctor-tracker-woad.vercel.app/api/v1
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=190395737520-xxxxxxxx.apps.googleusercontent.com
+NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false
+
+# API project → Settings → Environment Variables
+NODE_ENV=production
+CLIENT_URL=https://doctortracker-nu.vercel.app
+COOKIE_SAME_SITE=            # empty → "none" in production
+GOOGLE_CLIENT_ID=<same client id as the frontend>
+```
+
+**Google sign-in needs the client id in *both* projects.** `GOOGLE_CLIENT_ID`
+(server) verifies the ID token; `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (client) renders
+the button. With only the server value set, the login page renders no Google
+button at all — by design, so a deployment never shows a broken widget.
+
+Checklist and gotchas:
+
+- **`NODE_ENV=production` in the API project.** It drives `secure` cookies,
+  the `SameSite` default, error verbosity and Morgan's log format. If a
+  deployment pins `NODE_ENV=development`, cookies are set without `Secure`.
+- **Env vars are read at build time by Next** for anything prefixed
+  `NEXT_PUBLIC_`. Changing `NEXT_PUBLIC_API_URL` requires a **rebuild**, not
+  just a restart.
+- **`http://localhost:5001` must never reach a deployed build.** If sign-in
+  hangs on a deployed site, the built bundle is usually still pointing at
+  localhost — check the network tab for the request URL.
+- **Different sites need `SameSite=None`.** `app.vercel.app` calling
+  `api.vercel.app` is cross-site (each `*.vercel.app` subdomain is a separate
+  site), so a `lax` cookie is silently dropped and the session cannot be
+  restored on reload. `SameSite=None` requires HTTPS, which production has.
+- **CORS follows `CLIENT_URL`.** A new frontend domain (a preview URL, a custom
+  domain) must be added to `CLIENT_URLS` or every request fails preflight.
+- **`trust proxy` is enabled** so rate limiting sees the real client IP behind
+  Vercel/Render/nginx instead of bucketing everyone under the proxy.
+- **Set env vars for every environment you deploy** (Production **and**
+  Preview). A preview deployment reads Preview-scoped variables only.
+- **Authorise the deployed domain in Google Cloud Console** → APIs & Services
+  → Credentials → your OAuth *Web* client → **Authorised JavaScript origins**,
+  e.g. `https://doctortracker-nu.vercel.app`. Without it the button appears but
+  Google rejects the request with `origin_mismatch`.
+
+> Verified against the live deployment: before the fix, `POST /auth/login`
+> returned `200` with `SameSite=Lax` and the following `POST
+> /auth/refresh-token` returned `401 Refresh token is required`, logging the
+> user out on every reload. Production now sets `SameSite=None; Secure` and the
+> refresh succeeds.
 
 ### Scripts
 

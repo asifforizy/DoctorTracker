@@ -101,13 +101,9 @@ export const GoogleSignInButton = ({
   }, [clientId, handleCredential, text]);
 
   if (status === "unavailable") {
-    return (
-      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-center text-xs text-amber-800">
-        Google sign-in is not configured. Set{" "}
-        <code className="font-mono">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> in the
-        client environment to enable it.
-      </p>
-    );
+    /* Render nothing rather than a developer note. The caller decides whether
+     * to draw the "or" divider, so an unconfigured build looks intentional. */
+    return null;
   }
 
   return (

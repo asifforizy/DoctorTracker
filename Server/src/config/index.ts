@@ -42,10 +42,15 @@ export default {
   // Cookies
   refresh_cookie_name:
     process.env.REFRESH_COOKIE_NAME ?? "doctor_tracker_refresh",
-  cookie_same_site: (process.env.COOKIE_SAME_SITE ?? "lax") as
-    | "lax"
-    | "strict"
-    | "none",
+  /* The API and the web app usually live on different origins in production
+     * (e.g. two *.vercel.app subdomains), which the browser treats as
+     * cross-site. A "lax" cookie is then never sent and the session cannot be
+     * restored on reload, so production defaults to "none" (which requires
+     * `secure`, already true there). */
+  /* An empty COOKIE_SAME_SITE= in .env must fall back to the default, not
+   * to "" — hence the ||, not ??. */
+  cookie_same_site: ((process.env.COOKIE_SAME_SITE || "").trim() ||
+    (isProduction ? "none" : "lax")) as "lax" | "strict" | "none",
 
   // Email verification OTP
   email_verification_otp_length: Number(

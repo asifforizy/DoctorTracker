@@ -54,7 +54,7 @@ const DEFAULT_META: PaginationMeta = {
 };
 
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001/api/v1"
+  process.env.NEXT_PUBLIC_API_URL ?? "https://doctor-tracker-woad.vercel.app/api/v1"
 ).replace(/\/$/, "");
 
 export class ApiError extends Error {

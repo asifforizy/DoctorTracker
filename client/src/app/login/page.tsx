@@ -8,10 +8,14 @@ import { DemoCredentials } from "@/components/demo-credentials";
 import { GoogleSignInButton } from "@/components/google-sign-in";
 import { Alert, Button, Field, PasswordField, cn } from "@/components/ui";
 import { ApiError } from "@/lib/api";
+import { isGoogleConfigured } from "@/lib/google";
 import { useAuth } from "@/lib/auth-context";
 
 /* Set NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false to hide the tester panel. */
 const SHOW_DEMO = process.env.NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS !== "false";
+
+/* Without a client id the button would never render, so drop the divider too. */
+const SHOW_GOOGLE = isGoogleConfigured();
 
 export default function LoginPage() {
   const { login, loginWithGoogle, user, loading } = useAuth();
@@ -163,19 +167,23 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-slate-200" />
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            or
-          </span>
-          <span className="h-px flex-1 bg-slate-200" />
-        </div>
+        {SHOW_GOOGLE ? (
+          <>
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                or
+              </span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
 
-        <GoogleSignInButton
-          onCredential={onGoogleCredential}
-          onError={setError}
-          disabled={busy}
-        />
+            <GoogleSignInButton
+              onCredential={onGoogleCredential}
+              onError={setError}
+              disabled={busy}
+            />
+          </>
+        ) : null}
       </div>
     </AuthShell>
   );

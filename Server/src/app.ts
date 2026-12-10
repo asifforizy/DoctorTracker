@@ -15,6 +15,11 @@ import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
 
 const app: Application = express();
 
+/* Behind a reverse proxy (Vercel, Render, nginx…) the client IP and protocol
+ * arrive in X-Forwarded-*; without this, rate limiting would bucket every
+ * visitor under the proxy's address. */
+app.set("trust proxy", 1);
+
 const allowedOrigins = config.is_production
   ? config.client_urls
   : Array.from(

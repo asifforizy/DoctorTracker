@@ -55,5 +55,17 @@ export const loadGoogleIdentity = (): Promise<void> => {
   return loader;
 };
 
-export const googleClientId = (): string | undefined =>
-  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+/**
+ * The OAuth client id, inlined by Next at build time.
+ *
+ * Read into a module constant with a default so a missing variable is an
+ * empty string rather than an undefined runtime lookup — a deployed build
+ * then simply hides Google sign-in instead of rendering a broken widget.
+ */
+const CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
+
+export const googleClientId = (): string => CLIENT_ID;
+
+/** True when a plausible Google client id was present at build time. */
+export const isGoogleConfigured = (): boolean =>
+  /\.apps\.googleusercontent\.com$/.test(CLIENT_ID);
