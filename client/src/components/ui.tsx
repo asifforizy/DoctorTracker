@@ -1,6 +1,12 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import {
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { EyeIcon, EyeOffIcon } from "./icons";
 
 export const cn = (...parts: Array<string | false | null | undefined>): string =>
   parts.filter(Boolean).join(" ");
@@ -110,6 +116,43 @@ export const Field = ({
         <p className="text-xs text-slate-500">{hint}</p>
       ) : null}
     </div>
+  );
+};
+
+interface PasswordFieldProps extends Omit<FieldProps, "type" | "trailing"> {}
+
+/**
+ * Password input with an eye / eye-off toggle rendered as an icon button.
+ */
+export const PasswordField = ({
+  label,
+  autoComplete = "current-password",
+  ...props
+}: PasswordFieldProps) => {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <Field
+      label={label}
+      autoComplete={autoComplete}
+      {...props}
+      type={visible ? "text" : "password"}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+        >
+          {visible ? (
+            <EyeOffIcon className="h-4.5 w-4.5" />
+          ) : (
+            <EyeIcon className="h-4.5 w-4.5" />
+          )}
+        </button>
+      }
+    />
   );
 };
 

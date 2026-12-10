@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, Field, PasswordField } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
@@ -103,10 +103,9 @@ export default function RegisterPage() {
           required
         />
 
-        <Field
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
           autoComplete="new-password"
           placeholder="••••••••"
           value={password}
@@ -115,10 +114,9 @@ export default function RegisterPage() {
           required
         />
 
-        <Field
+        <PasswordField
           label="Confirm password"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           placeholder="••••••••"
           value={confirmPassword}

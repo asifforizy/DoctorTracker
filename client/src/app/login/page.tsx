@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { Alert, Button, Field } from "@/components/ui";
+import { GoogleSignInButton } from "@/components/google-sign-in";
+import { Alert, Button, Field, PasswordField, cn } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
-  const { login, user, loading } = useAuth();
+  const { login, loginWithGoogle, user, loading } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("verified") === "1") {
@@ -55,6 +56,36 @@ export default function LoginPage() {
     }
   };
 
+  const onGoogleCredential = useCallback(
+    async (idToken: string) => {
+      setError(null);
+      setNotice(null);
+      setGoogleBusy(true);
+
+      try {
+        const signedIn = await loginWithGoogle(idToken);
+
+        if (!signedIn.isEmailVerified) {
+          router.push(`/verify-email?email=${encodeURIComponent(signedIn.email)}`);
+          return;
+        }
+
+        router.replace("/dashboard");
+      } catch (caught) {
+        setError(
+          caught instanceof ApiError
+            ? caught.message
+            : "Google sign-in failed. Please try again.",
+        );
+      } finally {
+        setGoogleBusy(false);
+      }
+    },
+    [loginWithGoogle, router],
+  );
+
+  const busy = submitting || googleBusy;
+
   return (
     <AuthShell
       title="Sign in"
@@ -71,54 +102,65 @@ export default function LoginPage() {
         </>
       }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <div className="flex flex-col gap-5">
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {error ? <Alert tone="error">{error}</Alert> : null}
 
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
+        <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
 
-        <Field
-          label="Password"
-          name="password"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-          trailing={
-            <button
-              type="button"
-              onClick={() => setShowPassword((current) => !current)}
-              className="px-2 text-xs font-semibold text-slate-500 hover:text-slate-700"
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+
+          <div className="flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-teal-700 hover:text-teal-800"
             >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          }
-        />
+              Forgot password?
+            </Link>
+          </div>
 
-        <div className="flex justify-end">
-          <Link
-            href="/forgot-password"
-            className="text-xs font-medium text-teal-700 hover:text-teal-800"
+          <Button
+            type="submit"
+            loading={submitting}
+            disabled={googleBusy}
+            className={cn(googleBusy && "opacity-70")}
           >
-            Forgot password?
-          </Link>
+            Sign in
+          </Button>
+        </form>
+
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            or
+          </span>
+          <span className="h-px flex-1 bg-slate-200" />
         </div>
 
-        <Button type="submit" loading={submitting}>
-          Sign in
-        </Button>
-      </form>
+        <GoogleSignInButton
+          onCredential={onGoogleCredential}
+          onError={setError}
+          disabled={busy}
+        />
+      </div>
     </AuthShell>
   );
 }

@@ -24,6 +24,7 @@ interface AuthContextValue {
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (idToken: string) => Promise<User>;
   register: (input: {
     name: string;
     email: string;
@@ -62,6 +63,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async (email: string, password: string) => {
     const result = await authApi.login({ email, password });
+
+    setAccessToken(result.accessToken);
+    setUser(result.user);
+
+    return result.user;
+  }, []);
+
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const result = await authApi.loginWithGoogle(idToken);
 
     setAccessToken(result.accessToken);
     setUser(result.user);
@@ -119,6 +129,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       loading,
       isAdmin: user?.role === "admin",
       login,
+      loginWithGoogle,
       register,
       verifyEmail,
       resendVerification,
@@ -129,6 +140,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       user,
       loading,
       login,
+      loginWithGoogle,
       register,
       verifyEmail,
       resendVerification,

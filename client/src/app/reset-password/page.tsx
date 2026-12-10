@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, PasswordField } from "@/components/ui";
 import { ApiError, authApi } from "@/lib/api";
 
 export default function ResetPasswordPage() {
@@ -99,10 +99,9 @@ export default function ResetPasswordPage() {
             </Alert>
           ) : null}
 
-          <Field
+          <PasswordField
             label="New password"
             name="password"
-            type="password"
             autoComplete="new-password"
             placeholder="••••••••"
             value={password}
@@ -111,10 +110,9 @@ export default function ResetPasswordPage() {
             required
           />
 
-          <Field
+          <PasswordField
             label="Confirm new password"
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             placeholder="••••••••"
             value={confirmPassword}
