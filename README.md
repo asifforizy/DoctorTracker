@@ -15,8 +15,8 @@ A full-stack clinic management dashboard for doctors, their patients, and the an
 | | |
 | --- | --- |
 | **Demo login** | `admin@doctortracker.local` / `Admin@12345` |
-| **Live app** | http://localhost:3000/login |
-| **API** | http://localhost:5001/api/v1 |
+| **Live app** | https://doctortracker-nu.vercel.app/login |
+| **API** | https://doctortracker-nu.vercel.app/ |
 
 ---
 
