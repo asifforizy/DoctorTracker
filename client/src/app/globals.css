@@ -5,12 +5,47 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* ------------------------------------------------------------------ *
+ * Design tokens
+ * A quiet white/slate surface with one restrained indigo accent. The
+ * accent is only used for active navigation, links and the primary
+ * button — never as a large fill.
+ * ------------------------------------------------------------------ */
+@theme {
+  --color-app: #f8fafc;
+  --color-surface: #ffffff;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d8dee7;
+  --color-row-hover: #fafafa;
+
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-faint: #94a3b8;
+
+  --color-accent: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-soft: #eef2ff;
+
+  --color-ok: #059669;
+  --color-danger: #dc2626;
+}
+
 html,
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--color-app);
+  color: var(--color-ink);
 }
 
 body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Rows and nav items share one focus treatment so keyboard users always
+   see where they are. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }

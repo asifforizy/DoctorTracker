@@ -26,8 +26,32 @@ interface ApiEnvelope<T> {
   statusCode: number;
   message: string;
   data?: T;
+  meta?: PaginationMeta;
   errors?: unknown;
 }
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
+const DEFAULT_META: PaginationMeta = {
+  page: 1,
+  limit: 10,
+  total: 0,
+  totalPages: 0,
+  hasNextPage: false,
+  hasPrevPage: false,
+};
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001/api/v1"
@@ -72,6 +96,23 @@ interface RequestOptions {
   auth?: boolean;
   retry?: boolean;
 }
+
+/** Builds `?a=1&b=2`, dropping empty values so the API keeps its defaults. */
+export const toQuery = (params: Record<string, unknown>): string => {
+  const search = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+
+    search.set(key, String(value));
+  }
+
+  const query = search.toString();
+
+  return query ? `?${query}` : "";
+};
 
 const rawRequest = async <T>(
   path: string,
@@ -154,6 +195,44 @@ export const refreshSession = (): Promise<User | null> => {
   return refreshPromise;
 };
 
+/** Same as `request`, but keeps the pagination `meta` from the envelope. */
+const requestList = async <T>(
+  path: string,
+  options: RequestOptions = { auth: true },
+): Promise<PaginatedResult<T>> => {
+  const { auth = true, retry = true } = options;
+
+  try {
+    const result = await rawRequest<T[]>(path, { ...options, auth });
+    return {
+      items: result.data ?? [],
+      meta: result.meta ?? DEFAULT_META,
+    };
+  } catch (error) {
+    const expired =
+      auth && retry && error instanceof ApiError && error.statusCode === 401;
+
+    if (expired) {
+      const user = await refreshSession();
+
+      if (user) {
+        const result = await rawRequest<T[]>(path, {
+          ...options,
+          auth,
+          retry: false,
+        });
+
+        return {
+          items: result.data ?? [],
+          meta: result.meta ?? DEFAULT_META,
+        };
+      }
+    }
+
+    throw error;
+  }
+};
+
 const request = async <T>(
   path: string,
   options: RequestOptions = {},
@@ -219,5 +298,177 @@ export const authApi = {
     request<undefined>("/auth/reset-password", {
       method: "POST",
       body: input,
+    }),
+};
+
+export type DoctorCondition =
+  | "general"
+  | "cardiac"
+  | "diabetes"
+  | "respiratory"
+  | "orthopedic"
+  | "neurological"
+  | "dermatology"
+  | "other";
+
+export type Gender = "male" | "female" | "other";
+
+export interface Doctor {
+  id: string;
+  name: string;
+  specialization: string;
+  hospital: string;
+  phone: string;
+  email: string;
+  isActive: boolean;
+  patientCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Patient {
+  id: string;
+  doctorId: string;
+  doctorName?: string;
+  doctorSpecialization?: string;
+  name: string;
+  email: string;
+  phone: string;
+  age?: number;
+  gender?: Gender;
+  condition?: DoctorCondition;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DoctorInput {
+  name: string;
+  specialization: string;
+  hospital: string;
+  phone: string;
+  email: string;
+}
+
+export interface PatientInput {
+  name: string;
+  email: string;
+  phone: string;
+  age?: number;
+  gender?: Gender;
+  condition?: DoctorCondition;
+  notes?: string;
+}
+
+export const doctorApi = {
+  create: (input: DoctorInput) =>
+    request<{ doctor: Doctor }>("/doctors", {
+      method: "POST",
+      auth: true,
+      body: input,
+    }),
+
+  list: (params: Record<string, unknown> = {}) =>
+    requestList<Doctor>(`/doctors${toQuery(params)}`),
+
+  get: (id: string) =>
+    request<{ doctor: Doctor }>(`/doctors/${id}`, { auth: true }),
+
+  specializations: () =>
+    request<{ specializations: string[] }>("/doctors/specializations", {
+      auth: true,
+    }),
+
+  remove: (id: string) =>
+    request<undefined>(`/doctors/${id}`, { method: "DELETE", auth: true }),
+
+  patients: (id: string, params: Record<string, unknown> = {}) =>
+    requestList<Patient>(`/doctors/${id}/patients${toQuery(params)}`),
+
+  addPatient: (id: string, input: PatientInput) =>
+    request<{ patient: Patient }>(`/doctors/${id}/patients`, {
+      method: "POST",
+      auth: true,
+      body: input,
+    }),
+
+  removePatient: (doctorId: string, patientId: string) =>
+    request<undefined>(`/doctors/${doctorId}/patients/${patientId}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+};
+
+export const patientApi = {
+  list: (params: Record<string, unknown> = {}) =>
+    requestList<Patient>(`/patients${toQuery(params)}`),
+
+  get: (id: string) =>
+    request<{ patient: Patient }>(`/patients/${id}`, { auth: true }),
+
+  update: (id: string, input: Partial<PatientInput> & { doctor?: string }) =>
+    request<{ patient: Patient }>(`/patients/${id}`, {
+      method: "PATCH",
+      auth: true,
+      body: input,
+    }),
+
+  remove: (id: string) =>
+    request<undefined>(`/patients/${id}`, { method: "DELETE", auth: true }),
+
+  conditionSummary: () =>
+    request<{ summary: Array<{ condition: string; count: number }> }>(
+      "/patients/summary/conditions",
+      { auth: true },
+    ),
+};
+
+export interface AnalyticsOverview {
+  totals: {
+    doctors: number;
+    patients: number;
+    activeDoctors: number;
+    specializations: number;
+    averagePatientsPerDoctor: number;
+    doctorsLast30Days: number;
+    patientsLast30Days: number;
+  };
+  dailyRegistrations: Array<{ date: string; doctors: number; patients: number }>;
+  topDoctors: Array<{
+    doctorId: string;
+    name: string;
+    specialization: string;
+    hospital: string;
+    patientCount: number;
+  }>;
+  unassignedDoctors: Array<{
+    doctorId: string;
+    name: string;
+    specialization: string;
+    hospital: string;
+    patientCount: number;
+  }>;
+  conditionBreakdown: Array<{ condition: string; count: number }>;
+  genderBreakdown: Array<{ gender: string; count: number }>;
+  specializationBreakdown: Array<{
+    specialization: string;
+    doctors: number;
+    patients: number;
+  }>;
+  recentPatients: Array<{
+    id: string;
+    name: string;
+    condition?: string;
+    doctorName?: string;
+    createdAt: string;
+  }>;
+  ageDistribution: Array<{ band: string; count: number }>;
+  generatedAt: string;
+}
+
+export const analyticsApi = {
+  overview: (params: { days?: number; top?: number } = {}) =>
+    request<AnalyticsOverview>(`/analytics/overview${toQuery(params)}`, {
+      auth: true,
     }),
 };

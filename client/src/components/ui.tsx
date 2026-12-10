@@ -178,3 +178,147 @@ export const Alert = ({
     {children}
   </div>
 );
+
+interface SelectFieldProps extends InputHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  error?: string;
+  options: Array<{ value: string; label: string }>;
+  placeholder?: string;
+}
+
+export const SelectField = ({
+  label,
+  error,
+  options,
+  placeholder,
+  className,
+  id,
+  ...props
+}: SelectFieldProps) => {
+  const selectId = id ?? props.name ?? label.toLowerCase().replace(/\s+/g, "-");
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={selectId} className="text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <select
+        id={selectId}
+        {...props}
+        aria-invalid={error ? true : undefined}
+        className={cn(
+          "w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20",
+          error ? "border-red-400" : "border-slate-300",
+          className,
+        )}
+      >
+        {placeholder ? <option value="">{placeholder}</option> : null}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <p className="text-xs font-medium text-red-600">{error}</p>
+      ) : null}
+    </div>
+  );
+};
+
+interface PaginationProps {
+  page: number;
+  totalPages: number;
+  total: number;
+  limit: number;
+  onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
+}
+
+export const Pagination = ({
+  page,
+  totalPages,
+  total,
+  limit,
+  onPageChange,
+  onLimitChange,
+}: PaginationProps) => {
+  const safeTotalPages = Math.max(totalPages, 1);
+  const from = total === 0 ? 0 : (page - 1) * limit + 1;
+  const to = Math.min(page * limit, total);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+      <p>
+        {total === 0
+          ? "No records"
+          : `Showing ${from}–${to} of ${total}`}
+      </p>
+
+      <div className="flex items-center gap-3">
+        {onLimitChange ? (
+          <label className="flex items-center gap-1.5 text-xs">
+            <span className="text-slate-500">Per page</span>
+            <select
+              value={limit}
+              onChange={(event) => onLimitChange(Number(event.target.value))}
+              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 outline-none focus:border-teal-600"
+            >
+              {[5, 10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Prev
+          </button>
+          <span className="px-1 text-xs text-slate-600">
+            Page {page} of {safeTotalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= safeTotalPages}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const EmptyState = ({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) => (
+  <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+    <p className="text-sm font-semibold text-slate-900">{title}</p>
+    <p className="mt-1 max-w-md text-sm text-slate-600">{description}</p>
+  </div>
+);
+
+export const TableSkeleton = ({ rows = 5 }: { rows?: number }) => (
+  <div className="flex flex-col gap-2 p-4">
+    {Array.from({ length: rows }).map((_, index) => (
+      <div
+        key={index}
+        className="h-10 w-full animate-pulse rounded-md bg-slate-100"
+      />
+    ))}
+  </div>
+);

@@ -5,7 +5,10 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import morgan from "morgan";
 import config from "./config/index.js";
+import analyticsRoutes from "./module/analytics/analytics.route.js";
 import authRoutes from "./module/auth/auth.route.js";
+import doctorRoutes from "./module/doctor/doctor.route.js";
+import patientRoutes from "./module/patient/patient.route.js";
 import { notFound } from "./middleware/notFound.js";
 import { globalErrorHandler } from "./middleware/globalErrorHandler.js";
 
@@ -51,6 +54,9 @@ app.use(
 
 // Routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/doctors", doctorRoutes);
+app.use("/api/v1/patients", patientRoutes);
+app.use("/api/v1/analytics", analyticsRoutes);
 
 
 app.get("/", (_req: Request, res: Response) => {
